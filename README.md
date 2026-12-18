@@ -121,6 +121,7 @@ Restart the bar with `SUPER+R` or pick a profile with `SUPER+SHIFT+R`.
 .config/
   fastfetch/  hypr/  kitty/  live-wallpapers/  rofi/  wal/
   waybar/  waybar.bak/  waybar2/
+.local/share/fastfetch/ascii/   fastfetch logo files
 configs/
   bash_profile  bashrc  gitconfig  p10k.zsh  zshrc
 Wallpapers/         static wallpapers (LFS)

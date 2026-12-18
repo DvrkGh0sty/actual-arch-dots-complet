@@ -348,6 +348,17 @@ deploy_dotfiles() {
   done
 }
 
+deploy_local_share() {
+  local src="$ROOT/.local/share/fastfetch"
+  local dest="$HOME/.local/share/fastfetch"
+  [[ -d "$src" ]] || return 0
+  log "Deploying fastfetch ascii logos..."
+  backup_path "$dest" "local/share/fastfetch"
+  run mkdir -p "$HOME/.local/share"
+  run cp -a "$src" "$dest"
+  ok "Deployed ~/.local/share/fastfetch"
+}
+
 # ──────────────────────────────────────────────────────────────
 # Shell, wallpapers, pywal seed
 # ──────────────────────────────────────────────────────────────
@@ -561,6 +572,7 @@ main() {
   install_packages
   deploy_configs
   deploy_dotfiles
+  deploy_local_share
   run mkdir -p "$HOME/.local/bin"
   setup_shell
   copy_wallpapers
