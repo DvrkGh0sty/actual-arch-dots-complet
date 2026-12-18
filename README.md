@@ -23,8 +23,8 @@ cd ~/rice
 What `install.sh` does:
 
 1. Installs the official packages (Hyprland, portals, Waybar, Rofi, Kitty, Hyprlock,
-   Hyprshot, awww, mpvpaper, SwayNC, PulseAudio, NetworkManager, Bluetooth, fonts,
-   zsh, git, GitHub CLI, Starship, etc.).
+   Hyprshot, awww, SwayNC, Blueman, Power Profiles Daemon, PulseAudio,
+   NetworkManager, Bluetooth, fonts, zsh, git, GitHub CLI, Starship, etc.).
 2. Bootstraps `yay` if no AUR helper exists and installs the two AUR packages
    (`python-pywal`, `mpvpaper`).
 3. Backs up existing configs/dotfiles under `~/.local/state/rice-backups/<timestamp>/`
@@ -34,8 +34,9 @@ What `install.sh` does:
    (existing files are not overwritten).
 6. Selects the default live wallpaper, seeds pywal from its preview frame so the
    first login already has the same palette, and generates the blurred Rofi preview.
-7. Enables NetworkManager, Bluetooth, PulseAudio user units, SwayNC and the
-   gnome-keyring socket, and sets zsh as the login shell.
+7. Enables NetworkManager, Bluetooth and Power Profiles Daemon; masks PipeWire's
+   user units and enables PulseAudio, SwayNC and the gnome-keyring socket; sets
+   zsh as the login shell.
 
 ### Options
 
@@ -100,7 +101,15 @@ Restart the bar with `SUPER+R` or pick a profile with `SUPER+SHIFT+R`.
   falls back to its preferred mode, so the rice still starts on different hardware;
   edit the names/resolutions for your setup (`hyprctl monitors`).
 - **Audio:** PulseAudio is the active sound server, matching the source machine.
-  PipeWire/WirePlumber stay installed for screencast support but are not enabled.
+  PipeWire/WirePlumber stay installed because the Hyprland portal depends on
+  PipeWire, but the user units `pipewire.service` and `pipewire.socket` are masked
+  so they cannot compete with PulseAudio.
+- **Waybar2 shortcuts:** the Athena profile's app buttons call `kitty`, `firefox`,
+  `blueman-manager`, `code`, `obsidian`, `onlyoffice-desktopeditors`, `thunar` and
+  `spotify`. Only the core apps (Kitty, Firefox, Blueman, plus Dolphin/mpv) are
+  installed by `install.sh`; the other launchers are optional personal apps (some
+  are AUR-only), matching the source machine where several are not installed
+  either.
 - **Live wallpaper:** the default selected video is
   `black-white/rengoku-death-kimetsu-no-yaiba-moewalls-com.mp4`. It is restored at
   Hyprland startup by `livewallpaperctl restore`, and pywal is seeded from the same

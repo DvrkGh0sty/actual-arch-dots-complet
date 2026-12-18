@@ -170,6 +170,8 @@ install_packages() {
     hyprlauncher
     awww
     swaync
+    power-profiles-daemon
+    blueman
     networkmanager
     network-manager-applet
     bluez
@@ -192,6 +194,7 @@ install_packages() {
     firefox
     mpv
     # Rice tooling
+    libnotify
     jq
     socat
     ffmpeg
@@ -532,8 +535,15 @@ setup_services() {
   log "Enabling system services..."
   run sudo systemctl enable --now NetworkManager || warn "Could not enable NetworkManager."
   run sudo systemctl enable --now bluetooth || warn "Could not enable bluetooth."
+  run sudo systemctl enable --now power-profiles-daemon.service ||
+    warn "Could not enable power-profiles-daemon.service."
 
-  log "Enabling user services..."
+  log "Configuring user services..."
+  # PulseAudio is the sound server. PipeWire stays installed because
+  # xdg-desktop-portal-hyprland depends on it, but its user units are masked
+  # so it cannot start alongside PulseAudio (matches the source machine).
+  run systemctl --user mask --now pipewire.socket pipewire.service ||
+    warn "Could not mask PipeWire user units; PulseAudio may conflict."
   run systemctl --user enable --now pulseaudio.socket pulseaudio.service ||
     warn "Could not enable pulseaudio user units (run inside your graphical session)."
   run systemctl --user enable --now swaync.service ||
