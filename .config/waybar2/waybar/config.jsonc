@@ -1,0 +1,40 @@
+/*
+ * @author Muhammad Haikal Hakim
+ * @repository https://github.com/haikal-hakim/athena
+ */
+{
+  "layer": "top",
+  "height": 22,
+  "spacing": 6,
+  "include": [
+    "~/.config/waybar2/waybar/modules/groups.jsonc",
+    "~/.config/waybar2/waybar/modules/distro.jsonc",
+    "~/.config/waybar2/waybar/modules/storage.jsonc",
+    "~/.config/waybar2/waybar/modules/system.jsonc",
+    "~/.config/waybar2/waybar/modules/power-profiles-daemon.jsonc",
+    "~/.config/waybar2/waybar/modules/workspace.jsonc",
+    "~/.config/waybar2/waybar/modules/idle-ihibitor.jsonc",
+    "~/.config/waybar2/waybar/modules/audio.jsonc",
+    "~/.config/waybar2/waybar/modules/connections.jsonc",
+    "~/.config/waybar2/waybar/modules/battery.jsonc",
+    "~/.config/waybar2/waybar/modules/clock.jsonc",
+    "~/.config/waybar2/waybar/modules/tray-notif.jsonc"
+  ],
+  "modules-left": [
+    "group/distro-group",
+    "group/storage",
+    "group/system"
+  ],
+  "modules-center": [
+    "power-profiles-daemon",
+    "hyprland/workspaces",
+    "idle_inhibitor"
+  ],
+  "modules-right": [
+    "group/audio",
+    "group/connections",
+    "battery",
+    "clock",
+    "group/tray-group"
+  ]
+}

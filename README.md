@@ -1,15 +1,129 @@
-# Ethan's Hyprland rice
+# Ethan's Arch Linux + Hyprland rice
 
-This folder is the portable copy of the configs in `~/.config/{hypr,waybar,kitty,rofi,live-wallpapers}`.
+A reproducible copy of my Arch Linux + Hyprland desktop.
 
-## Install after cloning
+- `.config/` — Hyprland, Waybar (three profiles), Kitty, Rofi, live wallpapers, fastfetch and pywal
+- `configs/` — shell and git dotfiles (`.zshrc`, `.p10k.zsh`, `.bashrc`, `.bash_profile`, `.gitconfig`)
+- `Wallpapers/` and `live-wallpapers/` — static and video wallpapers (stored with Git LFS)
+- `install.sh` — one-shot installer for a fresh Arch-based system
+
+## Install
+
+> The wallpapers are tracked with Git LFS (~1.2 GB). Install `git-lfs` before
+> cloning, or run `git lfs install && git lfs pull` inside the clone.
 
 ```sh
-git clone <your-repository-url> ~/rice
+sudo pacman -S --needed git git-lfs
+git lfs install
+git clone https://github.com/DvrkGh0sty/actual-arch-dots-complet.git ~/rice
 cd ~/rice
-bash .install.sh
+./install.sh
 ```
 
-The installer installs packages on supported systems, backs up existing config directories under `~/.local/state/rice-backups/`, and copies this repo's configs into `~/.config/`. Review the monitor outputs and modes near the top of `~/.config/hypr/hyprland.lua` for your hardware. Add wallpaper images to `~/Pictures/Wallpapers` and videos to `~/Pictures/live-wallpapers`.
+What `install.sh` does:
 
-The config is tailored for Hyprland, Waybar, Rofi, Kitty, and Arch Linux. Live video wallpapers use mpvpaper and awww; packages may need manual installation on non-Arch distributions.
+1. Installs the official packages (Hyprland, portals, Waybar, Rofi, Kitty, Hyprlock,
+   Hyprshot, awww, mpvpaper, SwayNC, PulseAudio, NetworkManager, Bluetooth, fonts,
+   zsh, git, GitHub CLI, Starship, etc.).
+2. Bootstraps `yay` if no AUR helper exists and installs the two AUR packages
+   (`python-pywal`, `mpvpaper`).
+3. Backs up existing configs/dotfiles under `~/.local/state/rice-backups/<timestamp>/`
+   and deploys everything into `~/.config/` and `$HOME`.
+4. Clones `oh-my-zsh` and `powerlevel10k`.
+5. Copies the wallpapers into `~/Pictures/Wallpapers` and `~/Pictures/live-wallpapers`
+   (existing files are not overwritten).
+6. Selects the default live wallpaper, seeds pywal from its preview frame so the
+   first login already has the same palette, and generates the blurred Rofi preview.
+7. Enables NetworkManager, Bluetooth, PulseAudio user units, SwayNC and the
+   gnome-keyring socket, and sets zsh as the login shell.
+
+### Options
+
+```text
+-y, --yes             Do not ask for confirmation.
+    --dry-run         Print what would be done without changing anything.
+    --skip-packages   Do not install packages.
+    --skip-wallpapers Do not copy wallpapers/live videos to ~/Pictures.
+    --skip-services   Do not enable systemd services or change the login shell.
+    --skip-shell      Do not install oh-my-zsh / powerlevel10k.
+    --with-greeter    Install and enable cosmic-greeter as the display manager.
+-h, --help            Show help.
+```
+
+Use `--with-greeter` on the first run if you want the same display manager as the
+source machine. Without it, start Hyprland from a TTY or keep your existing DM.
+
+## Waybar profiles
+
+All three profiles under `~/.config/waybar*` are installed and can be switched
+with `SUPER+SHIFT+R` (or `~/.config/rofi/waybar-theme-switcher.sh`):
+
+| Profile | Description |
+| --- | --- |
+| `~/.config/waybar.bak` | Pywal pill bar, the profile running on the source machine (default) |
+| `~/.config/waybar` | Catppuccin mechabar |
+| `~/.config/waybar2` | Athena |
+
+Restart the bar with `SUPER+R` or pick a profile with `SUPER+SHIFT+R`.
+
+## Key bindings
+
+| Keys | Action |
+| --- | --- |
+| `SUPER+Q` | Kitty terminal |
+| `SUPER+D` | Rofi app launcher |
+| `SUPER+E` | Dolphin |
+| `SUPER+B` | Firefox |
+| `SUPER+C` | Close window |
+| `SUPER+F` | Fullscreen toggle |
+| `SUPER+V` | Toggle floating |
+| `SUPER+P` | Pseudo-tile |
+| `SUPER+J` | Toggle split |
+| `SUPER+L` | Lock (hyprlock) |
+| `SUPER+M` | Exit Hyprland (`hyprshutdown` if installed) |
+| `SUPER+R` | Restart Waybar |
+| `SUPER+T` / `SUPER+SHIFT+T` | Static wallpaper + theme picker (awww + pywal) |
+| `SUPER+SHIFT+W` | Live wallpaper picker (mpvpaper + pywal) |
+| `SUPER+SHIFT+R` | Waybar profile switcher |
+| `SUPER+SHIFT+S` | Screenshot a region (hyprshot) |
+| `SUPER+SHIFT+M` | Move window to special workspace (`magic`) |
+| `SUPER+S` | Toggle special workspace (`magic`) |
+| `SUPER+1..0` | Switch workspace |
+| `SUPER+SHIFT+1..0` | Move window to workspace |
+| `ALT+Tab` | Cycle windows |
+| `SUPER+mouse` | Focus, scroll workspaces, drag and resize windows |
+
+## Notes
+
+- **Monitors:** the rules at the top of `~/.config/hypr/hyprland.lua` are written
+  for `DP-2`, `DP-3` (1600x900) and `eDP-1` (1920x1080, 1.5 scale). Any other output
+  falls back to its preferred mode, so the rice still starts on different hardware;
+  edit the names/resolutions for your setup (`hyprctl monitors`).
+- **Audio:** PulseAudio is the active sound server, matching the source machine.
+  PipeWire/WirePlumber stay installed for screencast support but are not enabled.
+- **Live wallpaper:** the default selected video is
+  `black-white/rengoku-death-kimetsu-no-yaiba-moewalls-com.mp4`. It is restored at
+  Hyprland startup by `livewallpaperctl restore`, and pywal is seeded from the same
+  frame so the initial palette matches.
+- **Pywal:** colours are generated into `~/.cache/wal/` from the custom template
+  `.config/wal/templates/colors-hyprland.lua`. `hyprland.lua` has Catppuccin
+  fallback colours if the cache is missing.
+- **Rofi/Kitty:** both import pywal's generated colours; the installer seeds pywal
+  so they work before the first wallpaper change.
+- **Git:** `~/.gitconfig` uses `gh` as the GitHub credential helper. Run
+  `gh auth login` once after installing.
+- **Leftovers not included:** Neovim, cava, mpv, mimeapps, Dolphin session and
+  other personal application configs are intentionally not part of this rice.
+
+## Repository layout
+
+```text
+.config/
+  fastfetch/  hypr/  kitty/  live-wallpapers/  rofi/  wal/
+  waybar/  waybar.bak/  waybar2/
+configs/
+  bash_profile  bashrc  gitconfig  p10k.zsh  zshrc
+Wallpapers/         static wallpapers (LFS)
+live-wallpapers/    video wallpapers (LFS)
+install.sh
+```

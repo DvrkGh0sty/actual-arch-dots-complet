@@ -1,0 +1,30 @@
+# Enable Powerlevel10k instant prompt. Should stay close to the top of ~/.zshrc.
+if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
+  source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
+fi
+
+# Oh My Zsh
+export ZSH="$HOME/.oh-my-zsh"
+ZSH_THEME="robbyrussell"
+plugins=(git)
+[[ -r "$ZSH/oh-my-zsh.sh" ]] && source "$ZSH/oh-my-zsh.sh"
+
+# Powerlevel10k
+[[ -r "$HOME/powerlevel10k/powerlevel10k.zsh-theme" ]] &&
+  source "$HOME/powerlevel10k/powerlevel10k.zsh-theme"
+[[ ! -f "$HOME/.p10k.zsh" ]] || source "$HOME/.p10k.zsh"
+
+# Pywal + Hyprland reload
+wal() {
+  command wal "$@" && hyprctl reload
+}
+
+export PATH="$HOME/.local/bin:$PATH"
+
+if command -v starship >/dev/null 2>&1; then
+  eval "$(starship init zsh)"
+fi
+
+# Optional local AI CLIs
+export PATH="$HOME/.opencode/bin:$PATH"
+export PATH="$HOME/.kilo/bin:$PATH"
