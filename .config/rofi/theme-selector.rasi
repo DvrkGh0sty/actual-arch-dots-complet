@@ -1,0 +1,64 @@
+@import "~/.cache/wal/colors-rofi-dark.rasi"
+
+configuration {
+    show-icons: false;
+}
+
+window {
+    width: 340px;
+    border: 1px;
+    border-radius: 18px;
+    border-color: @selected-normal-background;
+    background-color: @background;
+}
+
+mainbox {
+    padding: 14px;
+    spacing: 6px;
+    background-color: @background;
+    children: [ "listview" ];
+}
+
+listview {
+    columns: 1;
+    lines: 6;
+    layout: vertical;
+    cycle: true;
+    scrollbar: false;
+    spacing: 6px;
+    background-color: transparent;
+}
+
+element {
+    padding: 10px 14px;
+    border: 1px;
+    border-radius: 10px;
+    border-color: transparent;
+    background-color: transparent;
+    text-color: @foreground;
+}
+
+element normal.normal {
+    background-color: transparent;
+    text-color: @foreground;
+}
+
+element alternate.normal {
+    background-color: transparent;
+    text-color: @foreground;
+}
+
+element selected.normal {
+    background-color: transparent;
+    border: 1px;
+    border-color: @selected-normal-background;
+    text-color: @selected-normal-foreground;
+}
+
+element-text {
+    horizontal-align: 0.0;
+    vertical-align: 0.5;
+    margin: 0px 6px;
+    background-color: transparent;
+    text-color: inherit;
+}

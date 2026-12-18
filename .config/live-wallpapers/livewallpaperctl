@@ -1,0 +1,139 @@
+#!/bin/sh
+# Lightweight live-wallpaper controller for Hyprland + mpvpaper + Pywal.
+set -eu
+
+config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/live-wallpapers"
+state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/live-wallpapers"
+cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/live-wallpapers"
+runtime_dir="${XDG_RUNTIME_DIR:-/tmp}/live-wallpapers"
+wal_dir="${XDG_CACHE_HOME:-$HOME/.cache}/wal"
+current="$state_dir/current"
+
+# shellcheck disable=SC1091
+. "$config_dir/config"
+
+die() {
+    printf '%s\n' "livewallpaperctl: $*" >&2
+    command -v notify-send >/dev/null 2>&1 && notify-send -u critical 'Live wallpaper' "$*" || true
+    exit 1
+}
+
+outputs() {
+    hyprctl monitors -j 2>/dev/null | jq -r '.[] | select(.disabled != true) | .name' 2>/dev/null
+}
+
+stop() {
+    pkill -x mpvpaper 2>/dev/null || true
+}
+
+theme() {
+    video=$1
+    mkdir -p "$cache_dir"
+    # Pywal identifies a saved palette by the input filename.  A preview name
+    # derived from the video path therefore makes each wallpaper get its own
+    # palette instead of reusing the previous video's cached result.
+    preview_id=$(printf '%s' "$video" | cksum | awk '{print $1}')
+    preview="$cache_dir/pywal-preview-$preview_id.jpg"
+    ffmpeg -hide_banner -loglevel error -ss 00:00:02 -i "$video" -frames:v 1 \
+        -vf 'scale=640:-2:flags=lanczos' -y "$preview" || die 'could not create a preview frame'
+    mkdir -p "$wal_dir"
+    ln -sfn "$preview" "$wal_dir/current-wallpaper"
+    magick "$preview" -resize 1920x1080^ -gravity center -extent 1920x1080 \
+        -blur 0x18 -quality 82 "$wal_dir/rofi-preview.jpg"
+    # -n updates colour files but leaves mpvpaper in control of the background.
+    wal -n -i "$preview" || die 'Pywal could not generate colours'
+    # Both Waybar profiles import Pywal's palette; refresh their GTK styles.
+    pkill -USR2 -x waybar 2>/dev/null || true
+}
+
+start() {
+    [ -L "$current" ] && [ -f "$current" ] || return 0
+    video=$(realpath "$current")
+    monitors=$(outputs)
+    [ -n "$monitors" ] || die 'no active Hyprland outputs found'
+
+    stop
+    mkdir -p "$runtime_dir"
+    printf '%s\n' "$monitors" | while IFS= read -r monitor; do
+        safe_monitor=$(printf '%s' "$monitor" | tr -cd '[:alnum:]_.-')
+        socket="$runtime_dir/mpv-$safe_monitor.sock"
+        rm -f "$socket"
+        mpv_options="no-audio loop-file=inf hwdec=$HWDEC profile=fast video-sync=display-resample interpolation=no scale=bilinear cscale=bilinear dscale=bilinear deband=no cache=no demuxer-readahead-secs=$CACHE_SECONDS vd-lavc-threads=$DECODE_THREADS input-ipc-server=$socket"
+        mpvpaper --fork --auto-pause --mpv-options "$mpv_options" "$monitor" "$video"
+    done
+    # Give mpvpaper time to create its per-output IPC sockets before applying
+    # the initial window state; the event watcher handles later changes.
+    sleep 1
+    update_pause_state
+}
+
+update_pause_state() {
+    monitors_json=$(hyprctl monitors -j 2>/dev/null) || return 0
+    clients_json=$(hyprctl clients -j 2>/dev/null) || return 0
+    printf '%s' "$monitors_json" | jq -r '.[] | [.name, (.id|tostring), (.activeWorkspace.id|tostring)] | @tsv' |
+    while IFS="$(printf '\t')" read -r monitor monitor_id workspace; do
+        safe_monitor=$(printf '%s' "$monitor" | tr -cd '[:alnum:]_.-')
+        socket="$runtime_dir/mpv-$safe_monitor.sock"
+        [ -S "$socket" ] || continue
+        if printf '%s' "$clients_json" | jq -e --argjson monitor "$monitor_id" --argjson workspace "$workspace" \
+            'any(.[]; .monitor == $monitor and .mapped == true and .hidden != true and .workspace.id == $workspace)' >/dev/null; then
+            pause=true
+        else
+            pause=false
+        fi
+        printf '{"command":["set_property","pause",%s]}\n' "$pause" | \
+            socat - "UNIX-CONNECT:$socket" 2>/dev/null || true
+    done
+}
+
+watch_events() {
+    mkdir -p "$runtime_dir"
+    exec flock -n "$runtime_dir/watch.lock" "$0" watch-loop
+}
+
+watch_loop() {
+    mkdir -p "$runtime_dir"
+    while :; do
+        update_pause_state
+        event_socket="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/hypr/${HYPRLAND_INSTANCE_SIGNATURE:-}/.socket2.sock"
+        [ -S "$event_socket" ] || { sleep 2; continue; }
+        socat - "UNIX-CONNECT:$event_socket" 2>/dev/null | while IFS= read -r event; do
+            case "$event" in
+                activewindow\>*|openwindow\>*|closewindow\>*|movewindow\>*|workspace\>*|focusedmon\>*|fullscreen\>*|monitoradded\>*|monitorremoved\>*) update_pause_state ;;
+            esac
+        done
+        sleep 1
+    done
+}
+
+set_wallpaper() {
+    [ "$#" -eq 1 ] || die 'usage: livewallpaperctl set /path/to/video'
+    [ -f "$1" ] || die "not a file: $1"
+    video=$(realpath "$1")
+    mkdir -p "$state_dir"
+    ln -sfn "$video" "$current"
+    theme "$video"
+    start
+}
+
+status() {
+    if [ -L "$current" ] && [ -f "$current" ]; then
+        printf 'Selected: %s\n' "$(realpath "$current")"
+    else
+        printf '%s\n' 'Selected: none'
+    fi
+    pgrep -x mpvpaper >/dev/null 2>&1 && printf '%s\n' 'Running: yes' || printf '%s\n' 'Running: no'
+}
+
+case "${1:-}" in
+    set) shift; set_wallpaper "$@" ;;
+    start|restore) start ;;
+    watch) watch_events ;;
+    watch-loop) watch_loop ;;
+    refresh) update_pause_state ;;
+    stop) stop ;;
+    restart) stop; start ;;
+    theme) [ "$#" -eq 2 ] || die 'usage: livewallpaperctl theme /path/to/video'; theme "$2" ;;
+    status) status ;;
+    *) printf '%s\n' 'Usage: livewallpaperctl {set|start|restore|stop|restart|theme|watch|refresh|status} [video]' >&2; exit 2 ;;
+esac

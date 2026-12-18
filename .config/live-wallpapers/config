@@ -1,0 +1,5 @@
+# Resource-conscious defaults for mpvpaper.
+# Window pause/resume is handled independently for each output.
+HWDEC=auto-safe
+DECODE_THREADS=2
+CACHE_SECONDS=2
