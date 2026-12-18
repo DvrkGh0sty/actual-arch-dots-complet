@@ -10,6 +10,7 @@
 #       --dry-run         Print what would be done without changing anything.
 #       --skip-packages   Do not install packages.
 #       --skip-wallpapers Do not copy wallpapers/live videos to ~/Pictures (~1.2 GB).
+#       --skip-minecraft  Do not copy Minecraft mods/resource packs/Xaero/saves (~2.3 GB).
 #       --skip-services   Do not enable systemd services or change the login shell.
 #       --skip-shell      Do not install oh-my-zsh / powerlevel10k.
 #       --with-greeter    Install and enable cosmic-greeter as the display manager.
@@ -31,6 +32,7 @@ ASSUME_YES=0
 DRY_RUN=0
 SKIP_PACKAGES=0
 SKIP_WALLPAPERS=0
+SKIP_MINECRAFT=0
 SKIP_SERVICES=0
 SKIP_SHELL=0
 WITH_GREETER=0
@@ -85,6 +87,7 @@ parse_args() {
       --dry-run)          DRY_RUN=1 ;;
       --skip-packages)    SKIP_PACKAGES=1 ;;
       --skip-wallpapers)  SKIP_WALLPAPERS=1 ;;
+      --skip-minecraft)   SKIP_MINECRAFT=1 ;;
       --skip-services)    SKIP_SERVICES=1 ;;
       --skip-shell)       SKIP_SHELL=1 ;;
       --with-greeter)     WITH_GREETER=1 ;;
@@ -362,6 +365,28 @@ deploy_local_share() {
   ok "Deployed ~/.local/share/fastfetch"
 }
 
+deploy_minecraft() {
+  if (( SKIP_MINECRAFT )); then
+    log "Skipping Minecraft files (--skip-minecraft)."
+    return 0
+  fi
+  [[ -d "$ROOT/.minecraft" ]] || return 0
+
+  check_lfs minecraft
+  local dirs=(mods resourcepacks xaero XaeroWaypoints_BACKUP240807 saves)
+  local name src dest
+  log "Deploying Minecraft mods, resource packs, Xaero data and saves..."
+  run mkdir -p "$HOME/.minecraft"
+  for name in "${dirs[@]}"; do
+    src="$ROOT/.minecraft/$name"
+    dest="$HOME/.minecraft/$name"
+    [[ -d "$src" ]] || continue
+    backup_path "$dest" "minecraft/$name"
+    run cp -a "$src" "$dest"
+    ok "Deployed ~/.minecraft/$name"
+  done
+}
+
 # ──────────────────────────────────────────────────────────────
 # Shell, wallpapers, pywal seed
 # ──────────────────────────────────────────────────────────────
@@ -388,21 +413,33 @@ setup_shell() {
   fi
 }
 
-check_lfs() {
-  local sample="$ROOT/Wallpapers/Black-White/10.1.png"
-  [[ -f "$sample" ]] || return 0
+pull_lfs_if_pointer() {
+  local sample="$1" label="$2"
+  [[ -n "$sample" && -f "$sample" ]] || return 0
   if head -c 200 "$sample" 2>/dev/null | grep -q 'git-lfs.github.com/spec'; then
-    warn "Wallpapers are Git LFS pointer files."
+    warn "$label are Git LFS pointer files."
     if (( DRY_RUN )); then
       log "[dry-run] git -C $ROOT lfs install --local && git -C $ROOT lfs pull"
       return 0
     fi
     command -v git-lfs >/dev/null 2>&1 ||
-      die "git-lfs is required to download the wallpapers. Install git-lfs and run: git -C $ROOT lfs pull"
+      die "git-lfs is required to download the $label. Install git-lfs and run: git -C $ROOT lfs pull"
     [[ -d "$ROOT/.git" ]] ||
-      die "The wallpapers are LFS pointers and $ROOT is not a git clone. Re-clone with 'git lfs install && git clone ...'."
+      die "The $label are LFS pointers and $ROOT is not a git clone. Re-clone with 'git lfs install && git clone ...'."
     git -C "$ROOT" lfs install --local
     git -C "$ROOT" lfs pull
+  fi
+}
+
+check_lfs() {
+  local scope="${1:-all}"
+  if [[ "$scope" == "all" || "$scope" == "wallpapers" ]]; then
+    pull_lfs_if_pointer "$ROOT/Wallpapers/Black-White/10.1.png" "Wallpapers"
+  fi
+  if [[ "$scope" == "all" || "$scope" == "minecraft" ]]; then
+    local sample
+    sample="$(find "$ROOT/.minecraft/mods" -maxdepth 1 -type f -name '*.jar' -print -quit 2>/dev/null || true)"
+    pull_lfs_if_pointer "$sample" "Minecraft files"
   fi
 }
 
@@ -412,7 +449,7 @@ copy_wallpapers() {
     return 0
   fi
 
-  check_lfs
+  check_lfs wallpapers
   log "Copying wallpapers and live wallpapers to ~/Pictures (this can take a while)..."
   run mkdir -p "$HOME/Pictures/Wallpapers" "$HOME/Pictures/live-wallpapers"
   run cp -an "$ROOT/Wallpapers/." "$HOME/Pictures/Wallpapers/"
@@ -583,6 +620,7 @@ main() {
   deploy_configs
   deploy_dotfiles
   deploy_local_share
+  deploy_minecraft
   run mkdir -p "$HOME/.local/bin"
   setup_shell
   copy_wallpapers

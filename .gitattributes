@@ -7,3 +7,10 @@
 *.jpeg filter=lfs diff=lfs merge=lfs -text
 *.webp filter=lfs diff=lfs merge=lfs -text
 *.webm filter=lfs diff=lfs merge=lfs -text
+
+# Minecraft: mods, resource packs, Xaero data and worlds are large/binary.
+.minecraft/mods/** filter=lfs diff=lfs merge=lfs -text
+.minecraft/resourcepacks/** filter=lfs diff=lfs merge=lfs -text
+.minecraft/xaero/** filter=lfs diff=lfs merge=lfs -text
+.minecraft/XaeroWaypoints_BACKUP240807/** filter=lfs diff=lfs merge=lfs -text
+.minecraft/saves/** filter=lfs diff=lfs merge=lfs -text

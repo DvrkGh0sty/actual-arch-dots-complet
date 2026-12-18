@@ -3,14 +3,16 @@
 A reproducible copy of my Arch Linux + Hyprland desktop.
 
 - `.config/` — Hyprland, Waybar (three profiles), Kitty, Rofi, live wallpapers, fastfetch and pywal
+- `.minecraft/` — Minecraft mods, resource packs, Xaero waypoints/map data and saves (LFS)
 - `configs/` — shell and git dotfiles (`.zshrc`, `.p10k.zsh`, `.bashrc`, `.bash_profile`, `.gitconfig`)
 - `Wallpapers/` and `live-wallpapers/` — static and video wallpapers (stored with Git LFS)
 - `install.sh` — one-shot installer for a fresh Arch-based system
 
 ## Install
 
-> The wallpapers are tracked with Git LFS (~1.2 GB). Install `git-lfs` before
-> cloning, or run `git lfs install && git lfs pull` inside the clone.
+> The wallpapers and Minecraft data are tracked with Git LFS (~3.5 GB total).
+> Install `git-lfs` before cloning, or run `git lfs install && git lfs pull`
+> inside the clone.
 
 ```sh
 sudo pacman -S --needed git git-lfs
@@ -28,7 +30,7 @@ What `install.sh` does:
 2. Bootstraps `yay` if no AUR helper exists and installs the two AUR packages
    (`python-pywal`, `mpvpaper`).
 3. Backs up existing configs/dotfiles under `~/.local/state/rice-backups/<timestamp>/`
-   and deploys everything into `~/.config/` and `$HOME`.
+   and deploys everything into `~/.config/`, `~/.minecraft/` and `$HOME`.
 4. Clones `oh-my-zsh` and `powerlevel10k`.
 5. Copies the wallpapers into `~/Pictures/Wallpapers` and `~/Pictures/live-wallpapers`
    (existing files are not overwritten).
@@ -45,6 +47,7 @@ What `install.sh` does:
     --dry-run         Print what would be done without changing anything.
     --skip-packages   Do not install packages.
     --skip-wallpapers Do not copy wallpapers/live videos to ~/Pictures.
+    --skip-minecraft  Do not copy Minecraft mods/resource packs/Xaero/saves.
     --skip-services   Do not enable systemd services or change the login shell.
     --skip-shell      Do not install oh-my-zsh / powerlevel10k.
     --with-greeter    Install and enable cosmic-greeter as the display manager.
@@ -121,6 +124,12 @@ Restart the bar with `SUPER+R` or pick a profile with `SUPER+SHIFT+R`.
   so they work before the first wallpaper change.
 - **Git:** `~/.gitconfig` uses `gh` as the GitHub credential helper. Run
   `gh auth login` once after installing.
+- **Minecraft:** the repo bundles only `mods`, `resourcepacks`, `xaero`,
+  `XaeroWaypoints_BACKUP240807` and `saves` from `~/.minecraft`. Launcher files
+  (`assets`, `libraries`, `runtime`, `versions`), `config`, `shaderpacks`,
+  screenshots, world backups and account/session files are intentionally not
+  included. `install.sh` backs up and replaces those five folders; use
+  `--skip-minecraft` to skip them.
 - **Leftovers not included:** Neovim, cava, mpv, mimeapps, Dolphin session and
   other personal application configs are intentionally not part of this rice.
 
@@ -131,6 +140,8 @@ Restart the bar with `SUPER+R` or pick a profile with `SUPER+SHIFT+R`.
   fastfetch/  hypr/  kitty/  live-wallpapers/  rofi/  wal/
   waybar/  waybar.bak/  waybar2/
 .local/share/fastfetch/ascii/   fastfetch logo files
+.minecraft/
+  mods/  resourcepacks/  saves/  xaero/  XaeroWaypoints_BACKUP240807/   (LFS)
 configs/
   bash_profile  bashrc  gitconfig  p10k.zsh  zshrc
 Wallpapers/         static wallpapers (LFS)
